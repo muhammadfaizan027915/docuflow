@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { 
   Conversation, 
@@ -64,6 +64,17 @@ export default function ChatPage() {
   const [selectedProvider, setSelectedProvider] = useState<string>("");
   const [selectedNamespace, setSelectedNamespace] = useState<number | undefined>(undefined);
 
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingContent, setStreamingContent] = useState("");
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Abort any in-flight stream if the user navigates away mid-response
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   // Queries
   const { data: messages = [] } = useQuery({
     queryKey: ["messages", convId],
@@ -96,24 +107,9 @@ export default function ChatPage() {
     }
   }, [models, selectedModel, firstKey]);
 
-  // Mutation
-  const chatMutation = useMutation({
-    mutationFn: (data: { message: string, file_base64?: string, file_mime_type?: string }) => 
-      api.conversations.chat(convId, {
-        message: data.message,
-        model: selectedModel,
-        provider: selectedProvider,
-        namespace_id: selectedNamespace,
-        file_base64: data.file_base64,
-        file_mime_type: data.file_mime_type
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["messages", convId] });
-    },
-  });
-
   const handleSubmit = async (msg: { text: string; files: any[] }) => {
     if (!msg.text && msg.files.length === 0) return;
+    if (isStreaming) return; // ignore double-submit while a stream is active
 
     let file_base64: string | undefined;
     let file_mime_type: string | undefined;
@@ -130,14 +126,42 @@ export default function ChatPage() {
       { id: tempId, role: "user", content: msg.text, created_at: new Date().toISOString() }
     ]);
 
+    setIsStreaming(true);
+    setStreamingContent("");
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     try {
-      await chatMutation.mutateAsync({ 
-        message: msg.text, 
-        file_base64, 
-        file_mime_type 
-      });
+      await api.conversations.chatStream(
+        convId,
+        {
+          message: msg.text,
+          model: selectedModel,
+          provider: selectedProvider,
+          namespace_id: selectedNamespace,
+          file_base64,
+          file_mime_type,
+        },
+        {
+          onDelta: (chunk) => {
+            setStreamingContent((prev) => prev + chunk);
+          },
+          onDone: () => {
+            queryClient.invalidateQueries({ queryKey: ["messages", convId] });
+          },
+          onError: (message) => {
+            console.error("Stream error:", message);
+          },
+        },
+        controller.signal
+      );
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsStreaming(false);
+      setStreamingContent("");
+      abortControllerRef.current = null;
     }
   };
 
@@ -164,14 +188,18 @@ export default function ChatPage() {
               </MessageContent>
             </Message>
           ))}
-          {chatMutation.isPending && (
+          {isStreaming && (
             <Message from="assistant">
               <MessageContent>
-                <div className="flex gap-1 items-center py-2">
-                  <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce" />
-                  <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.2s]" />
-                  <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.4s]" />
-                </div>
+                {streamingContent ? (
+                  <MessageResponse>{streamingContent}</MessageResponse>
+                ) : (
+                  <div className="flex gap-1 items-center py-2">
+                    <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce" />
+                    <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.2s]" />
+                    <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.4s]" />
+                  </div>
+                )}
                 {selectedModel && (
                   <div className="flex items-center gap-1 mt-2 text-[10px] text-muted-foreground opacity-60">
                     <Cpu className="size-3" />
@@ -247,7 +275,7 @@ export default function ChatPage() {
                   </PromptInputSelectContent>
                 </PromptInputSelect>
               </PromptInputTools>
-              <PromptInputSubmit status={chatMutation.isPending ? "submitted" : undefined} className="bg-primary text-primary-foreground rounded-md shadow-none" />
+              <PromptInputSubmit status={isStreaming ? "submitted" : undefined} className="bg-primary text-primary-foreground rounded-md shadow-none" />
             </PromptInputFooter>
           </PromptInput>
         </div>

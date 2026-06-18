@@ -37,16 +37,18 @@ def get_messages(db: Session, conversation_id: int):
     ).order_by(Message.created_at).all()
 
 
-def save_messages(db: Session, conversation_id: int, user_message: str, assistant_response: str):
+def save_messages(db: Session, conversation_id: int, user_message: str, assistant_response: str, model: str):
     user_msg = Message(
         conversation_id=conversation_id,
         role="user",
-        content=user_message
+        content=user_message,
+        model=model
     )
     assistant_msg = Message(
         conversation_id=conversation_id,
         role="assistant",
-        content=assistant_response
+        content=assistant_response,
+        model=model
     )
     db.add(user_msg)
     db.add(assistant_msg)

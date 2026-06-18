@@ -23,6 +23,7 @@ export interface Message {
   created_at?: string;
 }
 
+
 export interface ChatRequest {
   message: string;
   model: string;
@@ -30,6 +31,11 @@ export interface ChatRequest {
   namespace_id?: number;
   file_base64?: string;
   file_mime_type?: string;
+}
+export interface ChatStreamCallbacks {
+  onDelta: (chunk: string) => void;
+  onDone: () => void;
+  onError: (message: string) => void;
 }
 
 export interface ApiKey {

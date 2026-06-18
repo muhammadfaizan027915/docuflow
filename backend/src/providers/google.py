@@ -65,3 +65,27 @@ class GoogleProvider(BaseLLMProvider):
             config=config
         )
         return response.text
+
+    def stream_chat(self, messages: List[Dict], model: str):
+        contents = []
+        for msg in messages:
+            if msg["role"] == "system":
+                continue
+            role = "user" if msg["role"] == "user" else "model"
+            parts = self._build_parts(msg["content"])
+            contents.append(types.Content(role=role, parts=parts))
+
+        system_prompt = next(
+            (m["content"] for m in messages if m["role"] == "system"), None
+        )
+        config = types.GenerateContentConfig(
+            system_instruction=system_prompt
+        ) if system_prompt else None
+
+        stream = self.client.models.generate_content_stream(
+            model=model, contents=contents, config=config
+        )
+
+        for chunk in stream:
+            if chunk.text:
+                yield chunk.text

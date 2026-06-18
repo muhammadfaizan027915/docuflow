@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Dict
+from typing import List, Dict, Iterator
 
 class BaseLLMProvider(ABC):
     SUPPORTED_MODELS: dict = {}
@@ -16,3 +16,11 @@ class BaseLLMProvider(ABC):
           ]}
         """
         pass
+    
+    def stream_chat(self, messages: List[Dict], model: str) -> Iterator[str]:
+        """
+        Yield the response incrementally as text chunks.
+        Default falls back to chat() and yields the full response as one
+        chunk — override per-provider for real token-level streaming.
+        """
+        yield self.chat(messages, model)

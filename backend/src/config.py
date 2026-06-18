@@ -29,4 +29,7 @@ class Settings(BaseSettings):
     # Hugging Face
     HF_TOKEN: str = ""
 
+    # Allowed Origins
+    ALLOWED_ORIGINS: str = ""
+
 settings = Settings()

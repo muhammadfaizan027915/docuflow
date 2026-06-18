@@ -2,6 +2,7 @@ import {
   ApiKey,
   ApiKeyModel,
   ChatRequest,
+  ChatStreamCallbacks,
   Conversation,
   KnowledgeBase,
   Message,
@@ -114,6 +115,75 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+    chatStream: async (
+      id: number,
+      data: ChatRequest,
+      callbacks: ChatStreamCallbacks,
+      signal?: AbortSignal
+    ): Promise<void> => {
+      const token = getToken();
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const response = await fetch(`${API_BASE_URL}/conversations/${id}/chat/stream`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(data),
+        signal,
+      });
+
+      if (!response.ok || !response.body) {
+        const text = await response.text();
+        throw new ApiError(text || response.statusText, response.status, text);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+
+        for (const part of parts) {
+          if (!part.trim()) continue;
+
+          let eventType = "message";
+          let payload = "";
+          for (const line of part.split("\n")) {
+            if (line.startsWith("event:")) eventType = line.slice(6).trim();
+            if (line.startsWith("data:")) payload += line.slice(5).trim();
+          }
+
+          if (eventType === "delta") {
+            try {
+              const parsed = JSON.parse(payload);
+              callbacks.onDelta(parsed.content ?? "");
+            } catch {
+              // malformed chunk, skip it rather than crash the stream
+            }
+          } else if (eventType === "error") {
+            let message = payload;
+            try {
+              message = JSON.parse(payload).detail ?? payload;
+            } catch {
+              // payload wasn't JSON, use it as-is
+            }
+            callbacks.onError(message);
+            return;
+          } else if (eventType === "done") {
+            callbacks.onDone();
+            return;
+          }
+        }
+      }
+
+      callbacks.onDone();
+    },
     upload: (id: number, file: File) => {
       const formData = new FormData();
       formData.append("file", file);

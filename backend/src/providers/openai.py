@@ -36,3 +36,22 @@ class OpenAIProvider(BaseLLMProvider):
             messages=formatted
         )
         return response.choices[0].message.content
+    
+    def stream_chat(self, messages: List[Dict], model: str):
+        formatted = []
+        for msg in messages:
+            formatted.append({
+                "role": msg["role"],
+                "content": self._build_content(msg["content"])
+            })
+
+        stream = self.client.chat.completions.create(
+            model=model,
+            messages=formatted,
+            stream=True,
+        )
+
+        for chunk in stream:
+            delta = chunk.choices[0].delta
+            if delta and delta.content:
+                yield delta.content
