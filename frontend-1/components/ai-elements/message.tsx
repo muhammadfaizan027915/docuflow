@@ -29,17 +29,6 @@ import {
   useState,
 } from "react";
 import { Streamdown } from "streamdown";
-import { 
-  CodeBlock, 
-  CodeBlockHeader, 
-  CodeBlockTitle, 
-  CodeBlockFilename, 
-  CodeBlockActions, 
-  CodeBlockCopyButton 
-} from "./code-block";
-import { JSXPreview, JSXPreviewContent } from "./jsx-preview";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Code, Eye } from "lucide-react";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
@@ -332,100 +321,16 @@ export const MessageBranchPage = ({
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
-const streamdownPlugins = { cjk, math, mermaid };
+const streamdownPlugins = { cjk, code, math, mermaid };
 
 export const MessageResponse = memo(
-  ({ className, isAnimating, ...props }: MessageResponseProps) => (
+  ({ className, ...props }: MessageResponseProps) => (
     <Streamdown
       className={cn(
         "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
         className
       )}
       plugins={streamdownPlugins}
-      isAnimating={isAnimating}
-      components={{
-        code: (codeProps) => {
-          const { children, className: codeClassName } = codeProps as any;
-          const isInline = !codeClassName?.includes("language-");
-          
-          if (isInline) {
-            return <code className={cn("bg-muted px-1.5 py-0.5 rounded text-[13px]", codeClassName)}>{children}</code>;
-          }
-          
-          const language = (codeClassName?.replace("language-", "") || "text") as any;
-          const code = String(children).trim();
-          const isJSX = language === "jsx" || language === "tsx";
-          const isHTML = language === "html";
-          const isPreviewable = isJSX || isHTML;
-
-          const renderedCodeBlock = (
-            <CodeBlock 
-              code={code} 
-              language={language} 
-              className={cn(isPreviewable && "border-none rounded-none")}
-            >
-              <CodeBlockHeader>
-                <CodeBlockTitle>
-                  <CodeBlockFilename className="capitalize">{language}</CodeBlockFilename>
-                </CodeBlockTitle>
-                <CodeBlockActions>
-                  <CodeBlockCopyButton className="size-7" />
-                </CodeBlockActions>
-              </CodeBlockHeader>
-            </CodeBlock>
-          );
-
-          if (!isPreviewable) {
-            return <div className="my-6">{renderedCodeBlock}</div>;
-          }
-
-          return (
-            <div className="my-6">
-              <Tabs defaultValue="code" className="w-full border rounded-lg overflow-hidden bg-card">
-                <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b">
-                  <TabsList className="h-8 bg-muted/50 p-1 gap-1">
-                    <TabsTrigger 
-                      value="code" 
-                      className="h-6 text-[11px] px-2.5 gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
-                    >
-                      <Code className="size-3" />
-                      Code
-                    </TabsTrigger>
-                    <TabsTrigger 
-                      value="preview" 
-                      className="h-6 text-[11px] px-2.5 gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
-                    >
-                      <Eye className="size-3" />
-                      Preview
-                    </TabsTrigger>
-                  </TabsList>
-                </div>
-                <TabsContent value="code" className="mt-0 border-none outline-none focus-visible:ring-0">
-                  {renderedCodeBlock}
-                </TabsContent>
-                <TabsContent value="preview" className="mt-0 border-none outline-none focus-visible:ring-0 bg-background">
-                  {isJSX ? (
-                    <JSXPreview jsx={code} isStreaming={isAnimating}>
-                      <div className="p-6 min-h-[150px] flex items-center justify-center overflow-auto">
-                        <JSXPreviewContent />
-                      </div>
-                    </JSXPreview>
-                  ) : (
-                    <div className="p-0 min-h-[300px] w-full bg-white">
-                      <iframe 
-                        srcDoc={code} 
-                        className="w-full h-[300px] border-none"
-                        title="HTML Preview"
-                        sandbox="allow-scripts"
-                      />
-                    </div>
-                  )}
-                </TabsContent>
-              </Tabs>
-            </div>
-          );
-        }
-      }}
       {...props}
     />
   ),

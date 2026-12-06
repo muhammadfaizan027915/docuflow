@@ -1,94 +1,71 @@
-export type User = {
+export interface User {
   id: number;
   name: string;
   email: string;
-};
+}
 
-export type TokenResponse = {
+export interface TokenResponse {
   access_token: string;
-  token_type: "bearer";
-};
+  token_type: string;
+}
 
-export type Conversation = {
+export interface Conversation {
   id: number;
   title: string;
   created_at: string;
-};
+}
 
-export type ApiKey = {
+export interface Message {
+  id: number;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  model?: string;
+  created_at?: string;
+}
+
+
+export interface ChatRequest {
+  message: string;
+  model: string;
+  provider: string;
+  namespace_id?: number;
+  file_base64?: string;
+  file_mime_type?: string;
+}
+export interface ChatStreamCallbacks {
+  onDelta: (chunk: string) => void;
+  onDone: () => void;
+  onError: (message: string) => void;
+}
+
+export interface ApiKey {
   id: number;
   provider: string;
-};
+}
 
-export type ApiKeyModel = {
+export interface ApiKeyModel {
   id: string;
   display_name: string;
-  description?: string;
-};
+  description: string;
+}
 
-export type ProviderWithModels = {
-  id: number;
-  provider: string;
-  models: ApiKeyModel[];
-};
-
-export type KnowledgeBase = {
-  id: number;
-  created_at: string;
-  namespaces: Namespace[];
-};
-
-export type Namespace = {
+export interface Namespace {
   id: number;
   name: string;
   pinecone_ref: string;
   created_at: string;
-};
+}
 
-export type ChatRequest = {
-  message: string;
-  model: string;
-  provider: string;
-  namespace_id?: number | null;
-  file_base64?: string | null;
-  file_mime_type?: string | null;
-};
+export interface Document {
+  id: number;
+  filename: string;
+  file_type: string;
+  file_url: string;
+  created_at: string;
+}
 
-export type ConversationCreate = {
-  title: string;
-};
-
-export type RegisterRequest = {
-  name: string;
-  email: string;
-  password: string;
-};
-
-export type LoginRequest = {
-  email: string;
-  password: string;
-};
-
-export type ApiKeyCreate = {
-  provider: string;
-  key: string;
-};
-
-export type NamespaceCreate = {
-  name: string;
-};
-
-export type MessageRole = "user" | "assistant" | "system";
-
-export type Message = {
-  id: number | string;
-  role: MessageRole;
-  content: string;
-  created_at?: string;
-  createdAt?: string;
-  model?: string;
-  provider?: string;
-  conversation_id?: number;
-  conversationId?: number;
-  sources?: string[];
-};
+export interface KnowledgeBase {
+  id: number;
+  created_at: string;
+  namespaces: Namespace[];
+}

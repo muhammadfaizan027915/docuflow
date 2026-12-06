@@ -904,7 +904,7 @@ export const PromptInput = ({
 
   // Render with or without local provider
   const inner = (
-    <div className={cn("relative flex flex-col w-full", className)}>
+    <>
       <input
         accept={accept}
         aria-label="Upload files"
@@ -916,14 +916,14 @@ export const PromptInput = ({
         type="file"
       />
       <form
-        className="flex flex-col w-full border border-border rounded-2xl bg-card overflow-hidden focus-within:border-primary/30 transition-colors"
+        className={cn("w-full", className)}
         onSubmit={handleSubmit}
         ref={formRef}
         {...props}
       >
-        {children}
+        <InputGroup className="overflow-hidden">{children}</InputGroup>
       </form>
-    </div>
+    </>
   );
 
   const withReferencedSources = (
@@ -946,7 +946,7 @@ export const PromptInputBody = ({
   className,
   ...props
 }: PromptInputBodyProps) => (
-  <div className={cn("flex flex-col min-h-0", className)} {...props} />
+  <div className={cn("contents", className)} {...props} />
 );
 
 export type PromptInputTextareaProps = ComponentProps<
@@ -963,19 +963,6 @@ export const PromptInputTextarea = ({
   const controller = useOptionalPromptInputController();
   const attachments = usePromptInputAttachments();
   const [isComposing, setIsComposing] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const adjustHeight = useCallback(() => {
-    const textarea = textareaRef.current;
-    if (textarea) {
-      textarea.style.height = "auto";
-      textarea.style.height = `${textarea.scrollHeight}px`;
-    }
-  }, []);
-
-  useEffect(() => {
-    adjustHeight();
-  }, [adjustHeight, controller?.textInput.value]);
 
   const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
     (e) => {
@@ -1059,21 +1046,16 @@ export const PromptInputTextarea = ({
         onChange: (e: ChangeEvent<HTMLTextAreaElement>) => {
           controller.textInput.setInput(e.currentTarget.value);
           onChange?.(e);
-          adjustHeight();
         },
         value: controller.textInput.value,
       }
     : {
-        onChange: (e: ChangeEvent<HTMLTextAreaElement>) => {
-          onChange?.(e);
-          adjustHeight();
-        },
+        onChange,
       };
 
   return (
     <InputGroupTextarea
-      ref={textareaRef}
-      className={cn("max-h-60 min-h-[44px] overflow-y-auto", className)}
+      className={cn("field-sizing-content max-h-48 min-h-16", className)}
       name="message"
       onCompositionEnd={handleCompositionEnd}
       onCompositionStart={handleCompositionStart}
