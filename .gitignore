@@ -16,5 +16,3 @@ __pycache__/
 # Node
 node_modules/
 .next/
-
-frontend-1/
