@@ -1,24 +1,23 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useStream } from "@langchain/react";
+import { AIMessage, HumanMessage, type BaseMessage } from "@langchain/core/messages";
 import { api } from "@/lib/api";
-import { 
-  Conversation, 
-  ConversationContent, 
-  ConversationScrollButton 
+import { createTransport, PendingRun, toContent } from "@/lib/agent";
+import {
+  Conversation,
+  ConversationContent,
+  ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
-import { 
-  Message, 
-  MessageContent, 
-  MessageResponse 
-} from "@/components/ai-elements/message";
-import { 
-  PromptInput, 
-  PromptInputBody, 
-  PromptInputTextarea, 
-  PromptInputFooter, 
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import {
+  PromptInput,
+  PromptInputBody,
+  PromptInputTextarea,
+  PromptInputFooter,
   PromptInputSubmit,
   PromptInputHeader,
   PromptInputTools,
@@ -32,55 +31,87 @@ import {
   PromptInputActionMenuContent,
   PromptInputActionAddAttachments,
   PromptInputButton,
-  usePromptInputAttachments
+  usePromptInputAttachments,
 } from "@/components/ai-elements/prompt-input";
-import { 
-  ModelSelector, 
-  ModelSelectorTrigger, 
-  ModelSelectorContent, 
-  ModelSelectorInput, 
-  ModelSelectorList, 
-  ModelSelectorEmpty, 
-  ModelSelectorGroup, 
+import {
+  ModelSelector,
+  ModelSelectorTrigger,
+  ModelSelectorContent,
+  ModelSelectorInput,
+  ModelSelectorList,
+  ModelSelectorEmpty,
+  ModelSelectorGroup,
   ModelSelectorItem,
-  ModelSelectorLogo
+  ModelSelectorLogo,
 } from "@/components/ai-elements/model-selector";
-import { 
-  Attachments, 
-  Attachment, 
-  AttachmentPreview, 
-  AttachmentInfo, 
-  AttachmentRemove 
+import {
+  Attachments,
+  Attachment,
+  AttachmentPreview,
+  AttachmentInfo,
+  AttachmentRemove,
 } from "@/components/ai-elements/attachments";
-import { Message as MessageType } from "@/lib/types";
+import { AgentSteps } from "@/components/agent-steps";
+import type { RunOptions, SavedChat } from "@/lib/types";
 import { Database, Plus, Cpu } from "lucide-react";
 
 export default function ChatPage() {
   const { id } = useParams();
   const convId = parseInt(id as string);
+
+  const { data: saved, error } = useQuery({
+    queryKey: ["messages", convId],
+    queryFn: () => api.conversations.getMessages(convId),
+    enabled: !!convId,
+    // useStream takes over from here. Read the chat again each time it is opened.
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+  if (error) {
+    return (
+      <p role="alert" className="p-8 text-sm text-destructive">
+        {error.message}
+      </p>
+    );
+  }
+
+  if (!saved) return null;
+
+  return <Chat key={convId} convId={convId} saved={saved} />;
+}
+
+/** Split the messages into turns: a question, then everything the agent did. */
+function toTurns(messages: BaseMessage[]) {
+  const turns: { question?: BaseMessage; run: BaseMessage[] }[] = [];
+  for (const message of messages) {
+    if (message.type === "human") turns.push({ question: message, run: [] });
+    else if (turns.length) turns[turns.length - 1].run.push(message);
+    else turns.push({ run: [message] });
+  }
+
+  return turns;
+}
+
+function Chat({ convId, saved }: { convId: number; saved: SavedChat }) {
   const queryClient = useQueryClient();
 
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [selectedProvider, setSelectedProvider] = useState<string>("");
-  const [selectedNamespace, setSelectedNamespace] = useState<number | undefined>(undefined);
+  const [selectedNamespace, setSelectedNamespace] = useState<number | undefined>(
+    saved.namespace_id ?? undefined,
+  );
 
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [streamingContent, setStreamingContent] = useState("");
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  // Abort any in-flight stream if the user navigates away mid-response
-  useEffect(() => {
-    return () => {
-      abortControllerRef.current?.abort();
-    };
-  }, []);
-
-  // Queries
-  const { data: messages = [] } = useQuery({
-    queryKey: ["messages", convId],
-    queryFn: () => api.conversations.getMessages(convId),
-    enabled: !!convId,
+  const transport = useMemo(() => createTransport(convId), [convId]);
+  const { messages, submit, isLoading, error } = useStream<{
+    messages: BaseMessage[];
+  }>({
+    transport,
+    threadId: String(convId),
+    initialValues: { messages: saved.messages },
   });
+  const turns = toTurns(messages);
 
   const { data: apiKeys = [] } = useQuery({
     queryKey: ["apiKeys"],
@@ -107,62 +138,37 @@ export default function ChatPage() {
     }
   }, [models, selectedModel, firstKey]);
 
+  const send = (content: PendingRun["content"], options: RunOptions) =>
+    submit({ messages: [new HumanMessage({ content })] }, { config: { configurable: options } });
+
+  // Send the first message handed over by the new chat page. The timer lets
+  // React's development double-mount cancel the first attempt.
+  useEffect(() => {
+    const key = ["pendingRun", convId];
+    const timer = setTimeout(() => {
+      const pending = queryClient.getQueryData<PendingRun>(key);
+      if (!pending) return;
+
+      queryClient.removeQueries({ queryKey: key });
+      setSelectedModel(pending.options.model);
+      setSelectedProvider(pending.options.provider);
+      setSelectedNamespace(pending.options.namespace_id);
+      send(pending.content, pending.options);
+    });
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [convId]);
+
   const handleSubmit = async (msg: { text: string; files: any[] }) => {
     if (!msg.text && msg.files.length === 0) return;
-    if (isStreaming) return; // ignore double-submit while a stream is active
+    if (isLoading) return; // ignore double-submit while a run is active
 
-    let file_base64: string | undefined;
-    let file_mime_type: string | undefined;
-
-    if (msg.files.length > 0) {
-      const file = msg.files[0];
-      file_base64 = file.url.split(",")[1];
-      file_mime_type = file.mediaType;
-    }
-
-    const tempId = Date.now();
-    queryClient.setQueryData(["messages", convId], (old: MessageType[] = []) => [
-      ...old,
-      { id: tempId, role: "user", content: msg.text, created_at: new Date().toISOString() }
-    ]);
-
-    setIsStreaming(true);
-    setStreamingContent("");
-
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    try {
-      await api.conversations.chatStream(
-        convId,
-        {
-          message: msg.text,
-          model: selectedModel,
-          provider: selectedProvider,
-          namespace_id: selectedNamespace,
-          file_base64,
-          file_mime_type,
-        },
-        {
-          onDelta: (chunk) => {
-            setStreamingContent((prev) => prev + chunk);
-          },
-          onDone: () => {
-            queryClient.invalidateQueries({ queryKey: ["messages", convId] });
-          },
-          onError: (message) => {
-            console.error("Stream error:", message);
-          },
-        },
-        controller.signal
-      );
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsStreaming(false);
-      setStreamingContent("");
-      abortControllerRef.current = null;
-    }
+    send(toContent(msg), {
+      model: selectedModel,
+      provider: selectedProvider,
+      namespace_id: selectedNamespace,
+    });
   };
 
   const handleModelSelect = (modelId: string, provider: string) => {
@@ -175,39 +181,43 @@ export default function ChatPage() {
       {/* Messages */}
       <Conversation className="flex-1 min-h-0">
         <ConversationContent className="max-w-3xl mx-auto w-full py-8">
-          {messages.map((msg) => (
-            <Message key={msg.id} from={msg.role as any}>
-              <MessageContent>
-                <MessageResponse>{msg.content}</MessageResponse>
-                {msg.role === 'assistant' && msg.model && (
-                  <div className="flex items-center gap-1 mt-2 text-[10px] text-muted-foreground opacity-60">
-                    <Cpu className="size-3" />
-                    {msg.model}
-                  </div>
+          {turns.map(({ question, run }, index) => {
+            const live = isLoading && index === turns.length - 1;
+            const last = run.at(-1);
+            // Text next to a tool call is a note, so it belongs to the steps.
+            const answer = AIMessage.isInstance(last) && !last.tool_calls?.length ? last.text : "";
+
+            return (
+              <React.Fragment key={question?.id ?? index}>
+                {question && (
+                  <Message from="user">
+                    <MessageContent>
+                      <MessageResponse>{question.text}</MessageResponse>
+                    </MessageContent>
+                  </Message>
                 )}
-              </MessageContent>
-            </Message>
-          ))}
-          {isStreaming && (
-            <Message from="assistant">
-              <MessageContent>
-                {streamingContent ? (
-                  <MessageResponse>{streamingContent}</MessageResponse>
-                ) : (
-                  <div className="flex gap-1 items-center py-2">
-                    <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce" />
-                    <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.2s]" />
-                    <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.4s]" />
-                  </div>
+                {(live || run.length > 0) && (
+                  <Message from="assistant">
+                    <MessageContent>
+                      <AgentSteps run={run} live={live} answering={!!answer} />
+                      {answer && <MessageResponse>{answer}</MessageResponse>}
+                      {live && !answer && (
+                        <div className="flex gap-1 items-center py-2">
+                          <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce" />
+                          <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.2s]" />
+                          <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.4s]" />
+                        </div>
+                      )}
+                    </MessageContent>
+                  </Message>
                 )}
-                {selectedModel && (
-                  <div className="flex items-center gap-1 mt-2 text-[10px] text-muted-foreground opacity-60">
-                    <Cpu className="size-3" />
-                    {selectedModel}
-                  </div>
-                )}
-              </MessageContent>
-            </Message>
+              </React.Fragment>
+            );
+          })}
+          {!!error && !isLoading && (
+            <p role="alert" className="text-sm text-destructive">
+              {error instanceof Error ? error.message : "Could not get an answer"}
+            </p>
           )}
         </ConversationContent>
         <ConversationScrollButton />
@@ -221,9 +231,9 @@ export default function ChatPage() {
               <ChatPromptAttachments />
             </PromptInputHeader>
             <PromptInputBody>
-              <PromptInputTextarea 
+              <PromptInputTextarea
                 className="bg-transparent border-none shadow-none focus-visible:ring-0 min-h-[44px] py-3"
-                placeholder="Ask anything..." 
+                placeholder="Ask anything..."
               />
             </PromptInputBody>
             <PromptInputFooter>
@@ -245,7 +255,9 @@ export default function ChatPage() {
                   <ModelSelectorTrigger asChild>
                     <PromptInputButton tooltip="Select model" className="gap-2 px-2 w-auto">
                       <Cpu className="size-4 text-muted-foreground" />
-                      <span className="text-xs font-medium max-w-[100px] truncate">{selectedModel || "Model"}</span>
+                      <span className="text-xs font-medium max-w-[100px] truncate">
+                        {selectedModel || "Model"}
+                      </span>
                     </PromptInputButton>
                   </ModelSelectorTrigger>
                   <ModelSelectorContent className="w-80">
@@ -253,7 +265,13 @@ export default function ChatPage() {
                     <ModelSelectorList>
                       <ModelSelectorEmpty>No models found.</ModelSelectorEmpty>
                       {apiKeys.map((key) => (
-                        <ModelGroup key={key.id} apiKeyId={key.id} provider={key.provider} onSelect={handleModelSelect} selectedModel={selectedModel} />
+                        <ModelGroup
+                          key={key.id}
+                          apiKeyId={key.id}
+                          provider={key.provider}
+                          onSelect={handleModelSelect}
+                          selectedModel={selectedModel}
+                        />
                       ))}
                     </ModelSelectorList>
                   </ModelSelectorContent>
@@ -261,7 +279,10 @@ export default function ChatPage() {
 
                 <div className="h-4 w-[1px] bg-border mx-1" />
 
-                <PromptInputSelect value={selectedNamespace?.toString()} onValueChange={(v) => setSelectedNamespace(v ? parseInt(v) : undefined)}>
+                <PromptInputSelect
+                  value={selectedNamespace?.toString()}
+                  onValueChange={(v) => setSelectedNamespace(v ? parseInt(v) : undefined)}
+                >
                   <PromptInputSelectTrigger className="h-8 gap-2 text-xs border-none shadow-none focus:ring-0 hover:bg-accent px-2">
                     <Database className="size-4 text-muted-foreground" />
                     <PromptInputSelectValue placeholder="Knowledge Base" />
@@ -275,7 +296,10 @@ export default function ChatPage() {
                   </PromptInputSelectContent>
                 </PromptInputSelect>
               </PromptInputTools>
-              <PromptInputSubmit status={isStreaming ? "submitted" : undefined} className="bg-primary text-primary-foreground rounded-md shadow-none" />
+              <PromptInputSubmit
+                status={isLoading ? "submitted" : undefined}
+                className="bg-primary text-primary-foreground rounded-md shadow-none"
+              />
             </PromptInputFooter>
           </PromptInput>
         </div>
@@ -284,11 +308,16 @@ export default function ChatPage() {
   );
 }
 
-function ModelGroup({ apiKeyId, provider, onSelect, selectedModel }: { 
-  apiKeyId: number, 
-  provider: string, 
-  onSelect: (id: string, provider: string) => void,
-  selectedModel: string
+function ModelGroup({
+  apiKeyId,
+  provider,
+  onSelect,
+  selectedModel,
+}: {
+  apiKeyId: number;
+  provider: string;
+  onSelect: (id: string, provider: string) => void;
+  selectedModel: string;
 }) {
   const { data: models = [] } = useQuery({
     queryKey: ["models", apiKeyId],
@@ -298,9 +327,9 @@ function ModelGroup({ apiKeyId, provider, onSelect, selectedModel }: {
   return (
     <ModelSelectorGroup heading={provider.toUpperCase()}>
       {models.map((m) => (
-        <ModelSelectorItem 
-          key={m.id} 
-          value={m.id} 
+        <ModelSelectorItem
+          key={m.id}
+          value={m.id}
           onSelect={() => onSelect(m.id, provider)}
           className={selectedModel === m.id ? "bg-accent" : ""}
         >
@@ -314,7 +343,7 @@ function ModelGroup({ apiKeyId, provider, onSelect, selectedModel }: {
 
 function ChatPromptAttachments() {
   const { files, remove } = usePromptInputAttachments();
-  
+
   if (files.length === 0) return null;
 
   return (

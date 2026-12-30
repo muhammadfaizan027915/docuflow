@@ -6,12 +6,12 @@ import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Trash2, Plus, Key, Cpu, Database as DbIcon, Loader2 } from "lucide-react";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import {
   Dialog,
@@ -29,16 +29,14 @@ const LLM_PROVIDERS = [
   { id: "groq", name: "Groq" },
 ];
 
-const DB_PROVIDERS = [
-  { id: "pinecone", name: "Pinecone (Vector DB)" },
-];
+const DB_PROVIDERS = [{ id: "pinecone", name: "Pinecone (Vector DB)" }];
 
 export default function APIKeysPage() {
   const queryClient = useQueryClient();
   const [provider, setProvider] = useState("");
   const [key, setKey] = useState("");
   const [loading, setLoading] = useState(false);
-  
+
   const [deleteKeyId, setDeleteKeyId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -47,8 +45,8 @@ export default function APIKeysPage() {
     queryFn: api.apiKeys.list,
   });
 
-  const llmKeys = apiKeys.filter(k => LLM_PROVIDERS.some(p => p.id === k.provider));
-  const dbKeys = apiKeys.filter(k => DB_PROVIDERS.some(p => p.id === k.provider));
+  const llmKeys = apiKeys.filter((k) => LLM_PROVIDERS.some((p) => p.id === k.provider));
+  const dbKeys = apiKeys.filter((k) => DB_PROVIDERS.some((p) => p.id === k.provider));
 
   const addMutation = useMutation({
     mutationFn: () => api.apiKeys.create(provider, key),
@@ -69,6 +67,7 @@ export default function APIKeysPage() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!provider || !key) return;
+
     setLoading(true);
     try {
       await addMutation.mutateAsync();
@@ -81,6 +80,7 @@ export default function APIKeysPage() {
 
   const confirmDelete = async () => {
     if (deleteKeyId === null) return;
+
     setIsDeleting(true);
     try {
       await deleteMutation.mutateAsync(deleteKeyId);
@@ -97,7 +97,9 @@ export default function APIKeysPage() {
       <div className="max-w-2xl mx-auto space-y-12 pb-20">
         <div className="space-y-2 text-center sm:text-left">
           <h1 className="text-2xl font-semibold tracking-tight">API Keys</h1>
-          <p className="text-sm text-muted-foreground">Manage your LLM and Database provider keys.</p>
+          <p className="text-sm text-muted-foreground">
+            Manage your LLM and Database provider keys.
+          </p>
         </div>
 
         <div className="space-y-10">
@@ -109,7 +111,11 @@ export default function APIKeysPage() {
             </div>
             <div className="grid gap-3">
               {llmKeys.map((apiKey) => (
-                <KeyCard key={apiKey.id} apiKey={apiKey} onDelete={() => setDeleteKeyId(apiKey.id)} />
+                <KeyCard
+                  key={apiKey.id}
+                  apiKey={apiKey}
+                  onDelete={() => setDeleteKeyId(apiKey.id)}
+                />
               ))}
               {llmKeys.length === 0 && <EmptyState text="No LLM keys added." />}
             </div>
@@ -123,7 +129,11 @@ export default function APIKeysPage() {
             </div>
             <div className="grid gap-3">
               {dbKeys.map((apiKey) => (
-                <KeyCard key={apiKey.id} apiKey={apiKey} onDelete={() => setDeleteKeyId(apiKey.id)} />
+                <KeyCard
+                  key={apiKey.id}
+                  apiKey={apiKey}
+                  onDelete={() => setDeleteKeyId(apiKey.id)}
+                />
               ))}
               {dbKeys.length === 0 && <EmptyState text="No Database keys added." />}
             </div>
@@ -131,36 +141,61 @@ export default function APIKeysPage() {
 
           {/* Add New Key Form - At the bottom */}
           <div className="pt-6 border-t border-border">
-            <form onSubmit={handleAdd} className="p-6 border border-border rounded-2xl space-y-4 bg-card shadow-none">
+            <form
+              onSubmit={handleAdd}
+              className="p-6 border border-border rounded-2xl space-y-4 bg-card shadow-none"
+            >
               <div className="space-y-1">
                 <h3 className="text-sm font-medium">Add New Key</h3>
-                <p className="text-xs text-muted-foreground">Connect a new service to your workspace.</p>
+                <p className="text-xs text-muted-foreground">
+                  Connect a new service to your workspace.
+                </p>
               </div>
               <div className="space-y-4 pt-2">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Provider</label>
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                      Provider
+                    </label>
                     <Select value={provider} onValueChange={setProvider}>
                       <SelectTrigger className="h-10 bg-transparent border-border focus:ring-0 rounded-xl">
                         <SelectValue placeholder="Select provider" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="llm_header" disabled className="text-[10px] font-bold text-muted-foreground bg-muted/30 py-1">LLM PROVIDERS</SelectItem>
+                        <SelectItem
+                          value="llm_header"
+                          disabled
+                          className="text-[10px] font-bold text-muted-foreground bg-muted/30 py-1"
+                        >
+                          LLM PROVIDERS
+                        </SelectItem>
                         {LLM_PROVIDERS.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
                         ))}
-                        <SelectItem value="db_header" disabled className="text-[10px] font-bold text-muted-foreground bg-muted/30 border-t border-border mt-1 py-1">DATABASE PROVIDERS</SelectItem>
+                        <SelectItem
+                          value="db_header"
+                          disabled
+                          className="text-[10px] font-bold text-muted-foreground bg-muted/30 border-t border-border mt-1 py-1"
+                        >
+                          DATABASE PROVIDERS
+                        </SelectItem>
                         {DB_PROVIDERS.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">API Key</label>
-                    <Input 
-                      type="password" 
-                      value={key} 
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                      API Key
+                    </label>
+                    <Input
+                      type="password"
+                      value={key}
                       onChange={(e) => setKey(e.target.value)}
                       placeholder="Enter your key..."
                       className="h-10 bg-transparent border-border focus-visible:ring-0 rounded-xl"
@@ -168,8 +203,8 @@ export default function APIKeysPage() {
                   </div>
                 </div>
               </div>
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 disabled={loading || !provider || !key}
                 className="w-full gap-2 rounded-xl shadow-none h-11 mt-2 font-medium"
               >
@@ -186,16 +221,17 @@ export default function APIKeysPage() {
           <DialogHeader>
             <DialogTitle>Remove API Key</DialogTitle>
             <DialogDescription>
-              Are you sure you want to remove this API key? You will need to add it again to use this provider.
+              Are you sure you want to remove this API key? You will need to add it again to use
+              this provider.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" onClick={() => setDeleteKeyId(null)} className="rounded-xl">
               Cancel
             </Button>
-            <Button 
-              variant="destructive" 
-              onClick={confirmDelete} 
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
               disabled={isDeleting}
               className="rounded-xl shadow-none"
             >
@@ -208,7 +244,7 @@ export default function APIKeysPage() {
   );
 }
 
-function KeyCard({ apiKey, onDelete }: { apiKey: any, onDelete: () => void }) {
+function KeyCard({ apiKey, onDelete }: { apiKey: any; onDelete: () => void }) {
   return (
     <div className="flex items-center justify-between p-3 px-4 border border-border rounded-2xl bg-card hover:bg-accent/5 transition-colors">
       <div className="flex items-center gap-3">
@@ -220,9 +256,9 @@ function KeyCard({ apiKey, onDelete }: { apiKey: any, onDelete: () => void }) {
           <p className="text-[10px] text-muted-foreground font-mono">••••••••••••••••</p>
         </div>
       </div>
-      <Button 
-        variant="ghost" 
-        size="icon-sm" 
+      <Button
+        variant="ghost"
+        size="icon-sm"
         onClick={onDelete}
         className="hover:text-destructive h-8 w-8 rounded-xl"
       >

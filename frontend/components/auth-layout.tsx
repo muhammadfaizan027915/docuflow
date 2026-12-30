@@ -17,9 +17,7 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
-        <div className="border border-border p-6 sm:p-8 bg-card rounded-lg">
-          {children}
-        </div>
+        <div className="border border-border p-6 sm:p-8 bg-card rounded-lg">{children}</div>
         <div className="text-center text-xs text-muted-foreground">
           By clicking continue, you agree to our Terms of Service and Privacy Policy.
         </div>

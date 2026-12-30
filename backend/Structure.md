@@ -1,65 +1,30 @@
 ```
 src/
-├── main.py
-├── config.py
-├── database.py
-├── core/
-│   ├── security.py
-│   ├── exceptions.py
-│   └── logging.py
-├── auth/
-│   ├── router.py
-│   ├── models.py
-│   ├── schemas.py
-│   ├── service.py
-│   ├── repository.py
-│   └── deps.py
-├── users/
-│   ├── router.py
-│   ├── models.py
-│   ├── schemas.py
-│   ├── service.py
-│   └── repository.py
+├── main.py                 app, CORS, routers
+├── config.py               settings from .env
+├── database.py             SQLAlchemy session
+├── core/security.py        login tokens
+├── auth/                   register, login, get_current_user
+├── users/                  user table, /users/me
+├── api_keys/               the user's provider keys
 ├── chat/
-│   ├── router.py
-│   ├── models.py
+│   ├── router.py           endpoints
+│   ├── deps.py             finds the chat in the URL, or 404
+│   ├── service.py          create, list, delete chats; read their messages
+│   ├── attachments.py      a file added to one message
+│   ├── pipeline.py         ChatRun: runs the agent, streams its steps, saves the chat
+│   ├── messages.py         a message as the page shows it
 │   ├── schemas.py
-│   ├── service.py
-│   └── sse.py
+│   ├── models.py
+│   └── repository.py
 ├── rag/
-│   ├── router.py
-│   ├── schemas.py
-│   ├── service.py
-│   └── orchestrator.py
-├── ingestion/
-│   ├── pipeline.py
-│   ├── loaders/
-│   ├── splitters/
-│   └── jobs.py
-├── knowledge_base/
-│   ├── router.py
-│   ├── models.py
-│   ├── schemas.py
-│   ├── service.py
-│   └── repository.py
-├── api_keys/
-│   ├── router.py
-│   ├── models.py
-│   ├── schemas.py
-│   ├── service.py
-│   └── repository.py
-├── providers/
-│   ├── base.py
-│   ├── factory.py
-│   ├── openai.py
-│   ├── anthropic.py
-│   └── ollama.py
-├── vectorstore/
-│   ├── base.py
-│   ├── pinecone.py
-│   └── repository.py
-└── prompts/
-    ├── loader.py
-    ├── chat_system.txt
-    └── rag_answer.txt
+│   ├── agent.py            ChatAgent, and DocumentAgent that can search
+│   └── search_tool.py      the search tool the model calls
+├── prompts/system.py       system prompts
+├── providers/factory.py    LangChain chat models (Google, OpenAI, Anthropic)
+├── knowledge_base/         namespaces and document upload
+├── ingestion/pipeline.py   file -> text chunks
+└── vectorstore/pinecone.py store and search chunks
 ```
+
+One chat message: `chat/router.py` -> `chat/pipeline.py` -> `rag/agent.py` -> `rag/search_tool.py` -> `vectorstore/pinecone.py`

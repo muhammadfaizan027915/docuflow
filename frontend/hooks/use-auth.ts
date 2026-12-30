@@ -10,7 +10,11 @@ export function useAuth() {
   const pathname = usePathname();
   const queryClient = useQueryClient();
 
-  const { data: user, isLoading, error } = useQuery({
+  const {
+    data: user,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ["me"],
     queryFn: api.auth.me,
     enabled: !!getToken(),

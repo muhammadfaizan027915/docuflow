@@ -37,10 +37,7 @@ export default function RegisterPage() {
 
   if (success) {
     return (
-      <AuthLayout
-        title="Account created"
-        subtitle="You will be redirected to the login page..."
-      >
+      <AuthLayout title="Account created" subtitle="You will be redirected to the login page...">
         <div className="flex flex-col items-center justify-center py-8 space-y-4">
           <CheckCircle2 className="size-12 text-primary animate-in zoom-in duration-300" />
           <p className="text-sm font-medium">Registration successful</p>
@@ -50,10 +47,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout
-      title="Create account"
-      subtitle="Enter your information to get started"
-    >
+    <AuthLayout title="Create account" subtitle="Enter your information to get started">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
