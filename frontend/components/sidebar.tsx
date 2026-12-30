@@ -6,10 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useConversations } from "@/hooks/use-conversations";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
-import { 
-  MessageSquare, 
-  Settings, 
-  Database, 
+import {
+  MessageSquare,
+  Settings,
+  Database,
   LogOut,
   Trash2,
   Plus,
@@ -21,7 +21,7 @@ import {
   KeyRound,
   Fingerprint,
   LayoutGrid,
-  Search
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -40,28 +40,30 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { conversations, isLoading, createConversation, deleteConversation } = useConversations();
   const { logout, user } = useAuth();
-  
+
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const SidebarItem = ({ href, icon: Icon, label, onClick }: { href?: string, icon: any, label: string, onClick?: () => void }) => {
+  const SidebarItem = ({
+    href,
+    icon: Icon,
+    label,
+    onClick,
+  }: {
+    href?: string;
+    icon: any;
+    label: string;
+    onClick?: () => void;
+  }) => {
     const isActive = href ? pathname === href : false;
     const content = href ? (
       <Link
@@ -69,7 +71,7 @@ export function Sidebar() {
         className={cn(
           "flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent",
           isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground",
-          isCollapsed && "justify-center px-0"
+          isCollapsed && "justify-center px-0",
         )}
       >
         <Icon className="size-4 shrink-0" />
@@ -80,7 +82,7 @@ export function Sidebar() {
         onClick={onClick}
         className={cn(
           "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent text-muted-foreground",
-          isCollapsed && "justify-center px-0"
+          isCollapsed && "justify-center px-0",
         )}
       >
         <Icon className="size-4 shrink-0" />
@@ -91,12 +93,8 @@ export function Sidebar() {
     if (isCollapsed) {
       return (
         <Tooltip delayDuration={0}>
-          <TooltipTrigger asChild>
-            {content}
-          </TooltipTrigger>
-          <TooltipContent side="right">
-            {label}
-          </TooltipContent>
+          <TooltipTrigger asChild>{content}</TooltipTrigger>
+          <TooltipContent side="right">{label}</TooltipContent>
         </Tooltip>
       );
     }
@@ -105,11 +103,12 @@ export function Sidebar() {
   };
 
   const handleNewChat = () => {
-    router.push('/chat');
+    router.push("/chat");
   };
 
   const confirmDelete = async () => {
     if (deleteId === null) return;
+
     setIsDeleting(true);
     try {
       await deleteConversation(deleteId);
@@ -119,7 +118,9 @@ export function Sidebar() {
     } catch (err: any) {
       console.error(err);
       const message = err.message || "Failed to delete conversation.";
-      alert(`${message}\n\nNote: If this is an IntegrityError (NOT NULL constraint), the backend models need 'cascade="all, delete-orphan"' added to the messages relationship.`);
+      alert(
+        `${message}\n\nNote: If this is an IntegrityError (NOT NULL constraint), the backend models need 'cascade="all, delete-orphan"' added to the messages relationship.`,
+      );
     } finally {
       setIsDeleting(false);
       setDeleteId(null);
@@ -127,26 +128,31 @@ export function Sidebar() {
   };
 
   return (
-    <div className={cn(
-      "flex h-screen flex-col border-r border-border bg-card transition-all duration-300",
-      isCollapsed ? "w-16" : "w-64"
-    )}>
+    <div
+      className={cn(
+        "flex h-screen flex-col border-r border-border bg-card transition-all duration-300",
+        isCollapsed ? "w-16" : "w-64",
+      )}
+    >
       {/* Top Bar */}
-      <div className={cn(
-        "flex items-center p-4",
-        isCollapsed ? "justify-center" : "justify-between"
-      )}>
+      <div
+        className={cn("flex items-center p-4", isCollapsed ? "justify-center" : "justify-between")}
+      >
         {!isCollapsed && (
           <div className="flex items-center gap-2 font-semibold">
             <Sparkles className="size-5 text-primary" />
             <span className="truncate">DocuFlow</span>
           </div>
         )}
-        <button 
+        <button
           onClick={() => setIsCollapsed(!isCollapsed)}
           className="p-1 hover:bg-accent rounded-md transition-colors text-muted-foreground hover:text-foreground"
         >
-          {isCollapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
+          {isCollapsed ? (
+            <PanelLeftOpen className="size-5" />
+          ) : (
+            <PanelLeftClose className="size-5" />
+          )}
         </button>
       </div>
 
@@ -158,22 +164,20 @@ export function Sidebar() {
             {isCollapsed ? (
               <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
-                  <Button 
+                  <Button
                     onClick={handleNewChat}
-                    variant="outline" 
+                    variant="outline"
                     className="w-full justify-center px-0 border-border shadow-none rounded-md"
                   >
                     <Plus className="size-4 shrink-0" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="right">
-                  New Chat
-                </TooltipContent>
+                <TooltipContent side="right">New Chat</TooltipContent>
               </Tooltip>
             ) : (
-              <Button 
+              <Button
                 onClick={handleNewChat}
-                variant="outline" 
+                variant="outline"
                 className="w-full justify-start gap-2 border-border shadow-none rounded-md"
               >
                 <Plus className="size-4 shrink-0" />
@@ -183,9 +187,9 @@ export function Sidebar() {
           </div>
 
           {/* 2. Search Chats */}
-          <SidebarItem 
-            icon={Search} 
-            label="Search chats" 
+          <SidebarItem
+            icon={Search}
+            label="Search chats"
             onClick={() => {}} // Implementation can be added later
           />
 
@@ -202,60 +206,60 @@ export function Sidebar() {
         {/* 4. Conversation List */}
         <ScrollArea className="flex-1 px-3">
           <div className="space-y-1 py-2">
-            {[...conversations].sort((a, b) => b.id - a.id).map((conv) => {
-              const isActive = pathname === `/chat/${conv.id}`;
-              const content = (
-                <div
-                  className={cn(
-                    "group flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent cursor-pointer",
-                    isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground",
-                    isCollapsed && "justify-center px-0"
-                  )}
-                  onClick={() => router.push(`/chat/${conv.id}`)}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <MessageSquare className="size-4 shrink-0" />
-                    {!isCollapsed && <span className="truncate">{conv.title}</span>}
+            {[...conversations]
+              .sort((a, b) => b.id - a.id)
+              .map((conv) => {
+                const isActive = pathname === `/chat/${conv.id}`;
+                const content = (
+                  <div
+                    className={cn(
+                      "group flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent cursor-pointer",
+                      isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+                      isCollapsed && "justify-center px-0",
+                    )}
+                    onClick={() => router.push(`/chat/${conv.id}`)}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <MessageSquare className="size-4 shrink-0" />
+                      {!isCollapsed && <span className="truncate">{conv.title}</span>}
+                    </div>
+                    {!isCollapsed && (
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setDeleteId(conv.id);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 p-1 hover:text-destructive transition-opacity"
+                      >
+                        <Trash2 className="size-3" />
+                      </button>
+                    )}
                   </div>
-                  {!isCollapsed && (
-                    <button 
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setDeleteId(conv.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 p-1 hover:text-destructive transition-opacity"
-                    >
-                      <Trash2 className="size-3" />
-                    </button>
-                  )}
-                </div>
-              );
-
-              if (isCollapsed) {
-                return (
-                  <Tooltip key={conv.id} delayDuration={0}>
-                    <TooltipTrigger asChild>
-                      {content}
-                    </TooltipTrigger>
-                    <TooltipContent side="right">
-                      {conv.title}
-                    </TooltipContent>
-                  </Tooltip>
                 );
-              }
 
-              return <React.Fragment key={conv.id}>{content}</React.Fragment>;
-            })}
+                if (isCollapsed) {
+                  return (
+                    <Tooltip key={conv.id} delayDuration={0}>
+                      <TooltipTrigger asChild>{content}</TooltipTrigger>
+                      <TooltipContent side="right">{conv.title}</TooltipContent>
+                    </Tooltip>
+                  );
+                }
+
+                return <React.Fragment key={conv.id}>{content}</React.Fragment>;
+              })}
           </div>
         </ScrollArea>
       </div>
 
       {/* Bottom Bar */}
-      <div className={cn(
-        "border-t border-border p-4 flex",
-        isCollapsed ? "justify-center" : "justify-start"
-      )}>
+      <div
+        className={cn(
+          "border-t border-border p-4 flex",
+          isCollapsed ? "justify-center" : "justify-start",
+        )}
+      >
         <DropdownMenu>
           {isCollapsed ? (
             <Tooltip delayDuration={0}>
@@ -271,9 +275,7 @@ export function Sidebar() {
                   </button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
-              <TooltipContent side="right">
-                {user?.name || "User"}
-              </TooltipContent>
+              <TooltipContent side="right">{user?.name || "User"}</TooltipContent>
             </Tooltip>
           ) : (
             <DropdownMenuTrigger asChild>
@@ -287,7 +289,11 @@ export function Sidebar() {
               </button>
             </DropdownMenuTrigger>
           )}
-          <DropdownMenuContent align={isCollapsed ? "center" : "start"} side="right" className="w-56 mb-2">
+          <DropdownMenuContent
+            align={isCollapsed ? "center" : "start"}
+            side="right"
+            className="w-56 mb-2"
+          >
             <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-widest">
               Account
             </div>
@@ -299,22 +305,16 @@ export function Sidebar() {
               <User className="mr-2 size-4" />
               <span>Profile</span>
             </DropdownMenuItem>
-            <DropdownMenuItem 
-              className="cursor-pointer"
-              onClick={() => router.push("/settings")}
-            >
+            <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/settings")}>
               <Settings className="mr-2 size-4" />
               <span>Settings</span>
             </DropdownMenuItem>
-            <DropdownMenuItem 
-              className="cursor-pointer"
-              onClick={() => router.push("/keys")}
-            >
+            <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/keys")}>
               <KeyRound className="mr-2 size-4" />
               <span>API Keys</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem 
+            <DropdownMenuItem
               className="cursor-pointer text-destructive focus:text-destructive"
               onClick={logout}
             >
@@ -337,9 +337,9 @@ export function Sidebar() {
             <Button variant="ghost" onClick={() => setDeleteId(null)} className="rounded-xl">
               Cancel
             </Button>
-            <Button 
-              variant="destructive" 
-              onClick={confirmDelete} 
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
               disabled={isDeleting}
               className="rounded-xl shadow-none"
             >

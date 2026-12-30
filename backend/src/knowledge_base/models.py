@@ -1,6 +1,7 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
+
 from src.database import Base
 
 
@@ -25,11 +26,7 @@ class Namespace(Base):
     created_at = Column(DateTime, server_default=func.now())
 
     knowledge_base = relationship("KnowledgeBase", back_populates="namespaces")
-    documents = relationship(
-    "Document",
-    back_populates="namespace",
-    cascade="all, delete-orphan"
-)
+    documents = relationship("Document", back_populates="namespace", cascade="all, delete-orphan")
 
 
 class Document(Base):

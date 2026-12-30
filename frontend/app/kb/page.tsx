@@ -5,16 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { 
-  Trash2, 
-  Plus, 
-  Database, 
-  FileText, 
-  Upload, 
-  Folder,
-  Loader2,
-  FileIcon
-} from "lucide-react";
+import { Trash2, Plus, Database, FileText, Upload, Folder, Loader2, FileIcon } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +34,7 @@ export default function KBPage() {
       queryClient.invalidateQueries({ queryKey: ["namespaces"] });
       setNewNamespaceName("");
     },
+    onError: (err) => alert(`Failed to create namespace: ${err.message}`),
   });
 
   const deleteNamespaceMutation = useMutation({
@@ -51,11 +43,13 @@ export default function KBPage() {
       queryClient.invalidateQueries({ queryKey: ["namespaces"] });
       if (selectedNamespaceId === variables) setSelectedNamespaceId(null);
     },
+    onError: (err) => alert(`Failed to delete namespace: ${err.message}`),
   });
 
   const handleCreateNamespace = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newNamespaceName) return;
+
     createNamespaceMutation.mutate(newNamespaceName);
   };
 
@@ -69,7 +63,7 @@ export default function KBPage() {
       queryClient.invalidateQueries({ queryKey: ["documents", selectedNamespaceId] });
     } catch (err) {
       console.error(err);
-      alert("Failed to upload document. Make sure you have a Pinecone API key configured in Settings.");
+      alert(`Failed to upload document: ${err instanceof Error ? err.message : "Unknown error"}`);
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -94,12 +88,14 @@ export default function KBPage() {
                 onClick={() => setSelectedNamespaceId(ns.id)}
                 className={cn(
                   "group w-full flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent",
-                  selectedNamespaceId === ns.id ? "bg-accent text-accent-foreground" : "text-muted-foreground"
+                  selectedNamespaceId === ns.id
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground",
                 )}
               >
                 <span className="truncate">{ns.name}</span>
-                <Trash2 
-                  className="opacity-0 group-hover:opacity-100 size-3 hover:text-destructive transition-opacity" 
+                <Trash2
+                  className="opacity-0 group-hover:opacity-100 size-3 hover:text-destructive transition-opacity"
                   onClick={(e) => {
                     e.stopPropagation();
                     deleteNamespaceMutation.mutate(ns.id);
@@ -111,13 +107,18 @@ export default function KBPage() {
         </ScrollArea>
         <div className="p-4 border-t border-border">
           <form onSubmit={handleCreateNamespace} className="flex gap-2">
-            <Input 
+            <Input
               value={newNamespaceName}
               onChange={(e) => setNewNamespaceName(e.target.value)}
               placeholder="New namespace..."
               className="h-8 text-xs bg-transparent border-border focus-visible:ring-0"
             />
-            <Button size="icon-sm" type="submit" disabled={!newNamespaceName} className="size-8 shrink-0 shadow-none">
+            <Button
+              size="icon-sm"
+              type="submit"
+              disabled={!newNamespaceName}
+              className="size-8 shrink-0 shadow-none"
+            >
               <Plus className="size-4" />
             </Button>
           </form>
@@ -130,25 +131,29 @@ export default function KBPage() {
           <>
             <div className="h-14 border-b border-border flex items-center justify-between px-6 bg-card/50">
               <h2 className="text-sm font-semibold">
-                {namespaces.find(n => n.id === selectedNamespaceId)?.name}
+                {namespaces.find((n) => n.id === selectedNamespaceId)?.name}
               </h2>
               <div className="flex items-center gap-3">
-                <Input 
-                  type="file" 
-                  id="file-upload" 
-                  className="hidden" 
+                <Input
+                  type="file"
+                  id="file-upload"
+                  className="hidden"
                   onChange={handleFileUpload}
                   disabled={uploading}
                 />
-                <Button 
+                <Button
                   asChild
-                  variant="outline" 
-                  size="sm" 
+                  variant="outline"
+                  size="sm"
                   className="gap-2 h-8 border-border shadow-none rounded-md"
                   disabled={uploading}
                 >
                   <label htmlFor="file-upload" className="cursor-pointer">
-                    {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+                    {uploading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Upload className="size-4" />
+                    )}
                     {uploading ? "Uploading..." : "Upload Document"}
                   </label>
                 </Button>
@@ -160,14 +165,19 @@ export default function KBPage() {
                 <div className="grid gap-2">
                   {documents.length > 0 ? (
                     documents.map((doc: any) => (
-                      <div key={doc.id} className="flex items-center justify-between p-3 border border-border rounded-lg bg-card hover:bg-accent/50 transition-colors">
+                      <div
+                        key={doc.id}
+                        className="flex items-center justify-between p-3 border border-border rounded-lg bg-card hover:bg-accent/50 transition-colors"
+                      >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="p-2 bg-accent/50 rounded-md">
                             <FileIcon className="size-4 text-muted-foreground" />
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-medium truncate">{doc.filename}</p>
-                            <p className="text-xs text-muted-foreground uppercase">{doc.file_type}</p>
+                            <p className="text-xs text-muted-foreground uppercase">
+                              {doc.file_type}
+                            </p>
                           </div>
                         </div>
                         <p className="text-[10px] text-muted-foreground">
@@ -178,8 +188,12 @@ export default function KBPage() {
                   ) : (
                     <div className="py-20 text-center border border-dashed border-border rounded-xl">
                       <FileText className="size-8 mx-auto text-muted-foreground mb-3 opacity-20" />
-                      <p className="text-sm text-muted-foreground">No documents in this namespace yet.</p>
-                      <p className="text-xs text-muted-foreground mt-1">Upload files (PDF, TXT, CSV) to start building your knowledge base.</p>
+                      <p className="text-sm text-muted-foreground">
+                        No documents in this namespace yet.
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Upload files (PDF, TXT, CSV) to start building your knowledge base.
+                      </p>
                     </div>
                   )}
                 </div>
@@ -193,7 +207,8 @@ export default function KBPage() {
             </div>
             <h2 className="text-lg font-semibold tracking-tight">Select a Namespace</h2>
             <p className="text-sm text-muted-foreground max-w-xs mt-2">
-              Namespaces allow you to organize your documents into logical collections for RAG queries.
+              Namespaces allow you to organize your documents into logical collections for RAG
+              queries.
             </p>
           </div>
         )}

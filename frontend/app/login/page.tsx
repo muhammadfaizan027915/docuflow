@@ -26,7 +26,7 @@ export default function LoginPage() {
       const res = await api.auth.login({ email, password });
       setToken(res.access_token);
       setSuccess(true);
-      
+
       // Use window.location.href for a full reload to ensure auth state is picked up correctly
       setTimeout(() => {
         window.location.href = "/";
@@ -39,10 +39,7 @@ export default function LoginPage() {
 
   if (success) {
     return (
-      <AuthLayout
-        title="Welcome back"
-        subtitle="Redirecting you to your workspace..."
-      >
+      <AuthLayout title="Welcome back" subtitle="Redirecting you to your workspace...">
         <div className="flex flex-col items-center justify-center py-8 space-y-4">
           <CheckCircle2 className="size-12 text-primary animate-in zoom-in duration-300" />
           <p className="text-sm font-medium">Authentication successful</p>
@@ -52,10 +49,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout
-      title="Login"
-      subtitle="Enter your credentials to access your account"
-    >
+    <AuthLayout title="Login" subtitle="Enter your credentials to access your account">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">

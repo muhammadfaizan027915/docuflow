@@ -1,3 +1,5 @@
+import type { BaseMessage } from "@langchain/core/messages";
+
 export interface User {
   id: number;
   name: string;
@@ -15,27 +17,24 @@ export interface Conversation {
   created_at: string;
 }
 
-export interface Message {
-  id: number;
-  role: 'user' | 'assistant' | 'system';
-  content: string;
-  model?: string;
-  created_at?: string;
+/** One passage the search tool found: the artifact of its ToolMessage. */
+export interface Source {
+  n: number;
+  source: string;
+  snippet: string;
 }
 
+/** A saved chat, as LangChain messages. */
+export interface SavedChat {
+  messages: BaseMessage[];
+  namespace_id: number | null;
+}
 
-export interface ChatRequest {
-  message: string;
+/** config.configurable of a run: what the backend needs besides the message. */
+export interface RunOptions extends Record<string, unknown> {
   model: string;
   provider: string;
   namespace_id?: number;
-  file_base64?: string;
-  file_mime_type?: string;
-}
-export interface ChatStreamCallbacks {
-  onDelta: (chunk: string) => void;
-  onDone: () => void;
-  onError: (message: string) => void;
 }
 
 export interface ApiKey {

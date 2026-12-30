@@ -1,58 +1,64 @@
+from typing import List, Optional
+
 from sqlalchemy.orm import Session
-from src.knowledge_base.models import KnowledgeBase, Namespace, Document
-import uuid
+
+from src.chat.models import Message
+from src.knowledge_base.models import Document, KnowledgeBase, Namespace
 
 
-def get_or_create_kb(db: Session, user_id: int) -> KnowledgeBase:
-    kb = db.query(KnowledgeBase).filter(KnowledgeBase.user_id == user_id).first()
-    if not kb:
-        kb = KnowledgeBase(user_id=user_id)
-        db.add(kb)
-        db.commit()
-        db.refresh(kb)
-    return kb
+class KnowledgeBaseRepository:
+    def __init__(self, db: Session):
+        self.db = db
 
+    def get_or_create_kb(self, user_id: int) -> KnowledgeBase:
+        kb = self.db.query(KnowledgeBase).filter(KnowledgeBase.user_id == user_id).first()
+        if not kb:
+            kb = KnowledgeBase(user_id=user_id)
+            self._save(kb)
 
-def create_namespace(db: Session, kb_id: int, name: str) -> Namespace:
-    pinecone_ref = str(uuid.uuid4()).replace("-", "")[:16]
-    namespace = Namespace(kb_id=kb_id, name=name, pinecone_ref=pinecone_ref)
-    db.add(namespace)
-    db.commit()
-    db.refresh(namespace)
-    return namespace
+        return kb
 
+    def create_namespace(self, kb_id: int, name: str, pinecone_ref: str) -> Namespace:
+        namespace = Namespace(kb_id=kb_id, name=name, pinecone_ref=pinecone_ref)
+        self._save(namespace)
 
-def get_namespaces(db: Session, kb_id: int):
-    return db.query(Namespace).filter(Namespace.kb_id == kb_id).all()
+        return namespace
 
+    def get_namespaces(self, kb_id: int) -> List[Namespace]:
+        return self.db.query(Namespace).filter(Namespace.kb_id == kb_id).all()
 
-def get_namespace_by_id(db: Session, namespace_id: int, kb_id: int):
-    return db.query(Namespace).filter(
-        Namespace.id == namespace_id,
-        Namespace.kb_id == kb_id
-    ).first()
+    def get_namespace(self, user_id: int, namespace_id: int) -> Optional[Namespace]:
+        return (
+            self.db.query(Namespace)
+            .join(KnowledgeBase)
+            .filter(Namespace.id == namespace_id, KnowledgeBase.user_id == user_id)
+            .first()
+        )
 
+    def get_namespace_fresh(self, user_id: int, namespace_id: int) -> Optional[Namespace]:
+        """As it is in the database now, not as this session last saw it."""
+        self.db.expire_all()
+        return self.get_namespace(user_id, namespace_id)
 
-def delete_namespace(db: Session, namespace_id: int, kb_id: int):
-    namespace = get_namespace_by_id(db, namespace_id, kb_id)
-    if namespace:
-        db.delete(namespace)
-        db.commit()
-    return namespace
+    def delete_namespace(self, namespace: Namespace) -> None:
+        # Chats that used it stay, without the link.
+        self.db.query(Message).filter(Message.namespace_id == namespace.id).update(
+            {"namespace_id": None}
+        )
+        self.db.delete(namespace)
+        self.db.commit()
 
+    def create_document(
+        self, namespace_id: int, filename: str, file_type: str, file_url: str
+    ) -> Document:
+        document = Document(
+            namespace_id=namespace_id, filename=filename, file_type=file_type, file_url=file_url
+        )
+        self._save(document)
 
-def create_document(db: Session, namespace_id: int, filename: str, file_type: str, file_url: str):
-    document = Document(
-        namespace_id=namespace_id,
-        filename=filename,
-        file_type=file_type,
-        file_url=file_url
-    )
-    db.add(document)
-    db.commit()
-    db.refresh(document)
-    return document
+        return document
 
-
-def get_documents(db: Session, namespace_id: int):
-    return db.query(Document).filter(Document.namespace_id == namespace_id).all()
+    def _save(self, row) -> None:
+        self.db.add(row)
+        self.db.commit()
+        self.db.refresh(row)

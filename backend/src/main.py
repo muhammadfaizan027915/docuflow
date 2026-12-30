@@ -1,18 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.openapi.utils import get_openapi
-from src.auth.router import router as auth_router
-from src.users.router import router as users_router
-from src.chat.router import router as chat_router
+
 from src.api_keys.router import router as api_keys_router
-
-
+from src.auth.router import router as auth_router
+from src.chat.router import router as chat_router
 from src.knowledge_base.router import router as kb_router
-
-import src.users.models
-import src.api_keys.models
-import src.chat.models
-import src.knowledge_base.models
+from src.users.router import router as users_router
 
 app = FastAPI(title="DocuFlow")
 
