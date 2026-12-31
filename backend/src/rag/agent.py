@@ -70,7 +70,9 @@ class DocumentAgent(ChatAgent):
     def tools(self) -> List[BaseTool]:
         return [
             KnowledgeBaseSearchTool(
-                pinecone_key=self.pinecone_key, pinecone_ref=self.namespace.pinecone_ref
+                pinecone_key=self.pinecone_key,
+                pinecone_ref=self.namespace.pinecone_ref,
+                namespace_id=self.namespace.id,
             )
         ]
 

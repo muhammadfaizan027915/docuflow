@@ -1,5 +1,6 @@
 "use client";
 
+import { Citation } from "@/components/citation";
 import { Button } from "@/components/ui/button";
 import {
   ButtonGroup,
@@ -344,6 +345,7 @@ export const MessageResponse = memo(
       plugins={streamdownPlugins}
       isAnimating={isAnimating}
       components={{
+        cite: ({ children }) => <Citation>{children}</Citation>,
         code: (codeProps) => {
           const { children, className: codeClassName } = codeProps as any;
           const isInline = !codeClassName?.includes("language-");

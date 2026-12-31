@@ -5,7 +5,12 @@ from sqlalchemy.orm import Session
 
 from src.auth.deps import get_current_user
 from src.database import get_db
-from src.knowledge_base.schemas import KnowledgeBaseResponse, NamespaceCreate, NamespaceResponse
+from src.knowledge_base.schemas import (
+    KnowledgeBaseResponse,
+    NamespaceCreate,
+    NamespaceResponse,
+    PassageResponse,
+)
 from src.knowledge_base.service import KnowledgeBaseService
 from src.users.models import User
 
@@ -44,6 +49,16 @@ def get_documents(
     namespace_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
     return KnowledgeBaseService(db, current_user.id).get_namespace(namespace_id).documents
+
+
+@router.get("/namespaces/{namespace_id}/passages/{passage_id}", response_model=PassageResponse)
+def get_passage(
+    namespace_id: int,
+    passage_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return {"text": KnowledgeBaseService(db, current_user.id).get_passage(namespace_id, passage_id)}
 
 
 @router.post("/namespaces/{namespace_id}/upload")

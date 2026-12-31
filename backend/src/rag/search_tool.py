@@ -35,6 +35,7 @@ class KnowledgeBaseSearchTool(BaseTool):
 
     pinecone_key: str = Field(repr=False)
     pinecone_ref: str
+    namespace_id: int
 
     _numbers: Dict[str, int] = PrivateAttr(default_factory=dict)
     _lock: Lock = PrivateAttr(default_factory=Lock)  # Calls made together run in threads.
@@ -68,10 +69,12 @@ class KnowledgeBaseSearchTool(BaseTool):
         return "\n\n".join(passages) or "(nothing found)"
 
     def _sources_for_page(self, hits: List[Dict]) -> List[Dict]:
-        """Best hit first."""
+        """Best hit first. The page loads the full text by id when the user opens a source."""
         return [
             {
                 "n": self._numbers[hit["id"]],
+                "id": hit["id"],
+                "namespace_id": self.namespace_id,
                 "source": self._source_label(hit["metadata"]),
                 "snippet": hit["text"][:200],
             }

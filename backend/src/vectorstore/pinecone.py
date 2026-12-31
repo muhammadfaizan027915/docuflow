@@ -1,5 +1,5 @@
 import ast
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from pinecone import NotFoundError, Pinecone
 
@@ -63,6 +63,12 @@ class PineconeVectorStore:
         )
         hits = [self._to_result(match) for match in results.matches]
         return self._add_neighbours(namespace, hits)
+
+    def get_text(self, namespace: str, id: str) -> Optional[str]:
+        documents = self.index.documents.fetch(
+            namespace=namespace, ids=[id], include_fields=[TEXT_FIELD]
+        ).documents
+        return documents[id].get(TEXT_FIELD) if id in documents else None
 
     @staticmethod
     def _to_result(document) -> Dict:

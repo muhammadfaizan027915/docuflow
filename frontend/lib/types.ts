@@ -20,6 +20,9 @@ export interface Conversation {
 /** One passage the search tool found: the artifact of its ToolMessage. */
 export interface Source {
   n: number;
+  /** Where the full text is. Chats saved before 2026-12-31 have neither. */
+  id?: string;
+  namespace_id?: number;
   source: string;
   snippet: string;
 }

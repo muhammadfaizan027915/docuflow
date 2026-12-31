@@ -62,6 +62,20 @@ class KnowledgeBaseService:
 
         self.repository.delete_namespace(namespace)
 
+    def get_passage(self, namespace_id: int, passage_id: str) -> str:
+        """The full text of one passage a chat answer cites."""
+        namespace = self.get_namespace(namespace_id)
+        pinecone_key = self.api_keys.require_secret("pinecone")
+        try:
+            text = PineconeVectorStore(pinecone_key).get_text(namespace.pinecone_ref, passage_id)
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Pinecone error: {e}")
+
+        if text is None:
+            raise HTTPException(status_code=404, detail="Passage not found")
+
+        return text
+
     def upload_document(self, namespace_id: int, file: UploadFile) -> dict:
         pinecone_ref = self.get_namespace(namespace_id).pinecone_ref
 

@@ -18,6 +18,10 @@ class NamespaceResponse(BaseModel):
         from_attributes = True
 
 
+class PassageResponse(BaseModel):
+    text: str
+
+
 class KnowledgeBaseResponse(BaseModel):
     id: int
     created_at: datetime

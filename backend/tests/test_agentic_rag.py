@@ -146,6 +146,10 @@ class ChatTest(DatabaseTestCase):
         )
         self.assertEqual([m["type"] for m in messages], ["human", "ai", "tool", "ai", "tool", "ai"])
         self.assertEqual([s["n"] for s in messages[4]["artifact"]], [1, 2])
+        self.assertEqual(
+            [(s["id"], s["namespace_id"]) for s in messages[4]["artifact"]],
+            [("doc#2", 7), ("doc#1", 7)],
+        )
         self.assertEqual(messages[4]["content"], "")
 
     def test_saved_chat_looks_the_same_and_next_turn_gets_plain_history(self):
@@ -205,6 +209,19 @@ class ChatTest(DatabaseTestCase):
         self.assertEqual(model.seen[0][-1].content[1], image)
         self.assertEqual(messages[0]["content"], "see")
         self.assertEqual(self.saved()[0].content, "see")
+
+
+class PassageTest(DatabaseTestCase):
+    def test_only_the_owner_can_read_a_passage(self):
+        with patch("src.knowledge_base.service.PineconeVectorStore") as store:
+            store.return_value.get_text.side_effect = lambda namespace, id: (
+                "full text" if (namespace, id) == ("ns", "doc#1") else None
+            )
+            self.assertEqual(KnowledgeBaseService(self.db, 1).get_passage(7, "doc#1"), "full text")
+            for user_id, passage_id in ((2, "doc#1"), (1, "gone#1")):
+                with self.assertRaises(HTTPException) as caught:
+                    KnowledgeBaseService(self.db, user_id).get_passage(7, passage_id)
+                self.assertEqual(caught.exception.status_code, 404)
 
 
 class UploadTest(DatabaseTestCase):

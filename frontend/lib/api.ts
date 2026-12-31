@@ -162,6 +162,8 @@ export const api = {
       }),
     listDocuments: (namespaceId: number) =>
       request<Document[]>(`/kb/namespaces/${namespaceId}/documents`),
+    getPassage: (namespaceId: number, id: string) =>
+      request<{ text: string }>(`/kb/namespaces/${namespaceId}/passages/${encodeURIComponent(id)}`),
     uploadDocument: (namespaceId: number, file: File) => {
       const formData = new FormData();
       formData.append("file", file);

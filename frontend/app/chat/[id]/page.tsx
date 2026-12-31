@@ -52,6 +52,7 @@ import {
   AttachmentRemove,
 } from "@/components/ai-elements/attachments";
 import { AgentSteps } from "@/components/agent-steps";
+import { citationPlugins, SourcesContext, sourcesOf } from "@/components/citation";
 import type { RunOptions, SavedChat } from "@/lib/types";
 import { Database, Plus, Cpu } from "lucide-react";
 
@@ -200,7 +201,13 @@ function Chat({ convId, saved }: { convId: number; saved: SavedChat }) {
                   <Message from="assistant">
                     <MessageContent>
                       <AgentSteps run={run} live={live} answering={!!answer} />
-                      {answer && <MessageResponse>{answer}</MessageResponse>}
+                      {answer && (
+                        <SourcesContext value={sourcesOf(run)}>
+                          <MessageResponse rehypePlugins={citationPlugins}>
+                            {answer}
+                          </MessageResponse>
+                        </SourcesContext>
+                      )}
                       {live && !answer && (
                         <div className="flex gap-1 items-center py-2">
                           <div className="size-1.5 bg-muted-foreground rounded-full animate-bounce" />
